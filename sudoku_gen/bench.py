@@ -135,7 +135,7 @@ def run_benchmark(n: int = 100, size: int = 9, symmetry: str = "none",
     total = time.perf_counter() - t_start
 
     with open(os.path.join(out_dir, "results.csv"), "w", newline="") as fh:
-        w = csv.DictWriter(fh, fieldnames=list(rows[0]))
+        w = csv.DictWriter(fh, fieldnames=list(rows[0]), lineterminator="\n")
         w.writeheader()
         w.writerows(rows)
     with open(os.path.join(out_dir, "puzzles.txt"), "w") as fh:

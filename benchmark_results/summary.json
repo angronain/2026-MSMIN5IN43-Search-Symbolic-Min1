@@ -3,7 +3,7 @@
   "size": 9,
   "symmetry": "none",
   "seed": 2026,
-  "total_time_s": 12.84,
+  "total_time_s": 13.37,
   "certified": 100,
   "matched_target": 100,
   "spearman_score_vs_bt_nodes": 0.726,
@@ -18,10 +18,10 @@
         36
       ],
       "score_median": 45.0,
-      "gen_time_median_s": 0.025,
-      "gen_time_max_s": 0.029,
+      "gen_time_median_s": 0.026,
+      "gen_time_max_s": 0.03,
       "bt_nodes_median": 46.0,
-      "sat_solve_ms_median": 3.851,
+      "sat_solve_ms_median": 3.939,
       "attempts_mean": 1,
       "hardest_techniques": [
         "hidden_single"
@@ -36,10 +36,10 @@
         28
       ],
       "score_median": 55.0,
-      "gen_time_median_s": 0.056,
-      "gen_time_max_s": 0.269,
+      "gen_time_median_s": 0.057,
+      "gen_time_max_s": 0.272,
       "bt_nodes_median": 83.5,
-      "sat_solve_ms_median": 3.861,
+      "sat_solve_ms_median": 3.902,
       "attempts_mean": 1.25,
       "hardest_techniques": [
         "naked_single"
@@ -54,10 +54,10 @@
         26
       ],
       "score_median": 78.0,
-      "gen_time_median_s": 0.079,
-      "gen_time_max_s": 0.282,
+      "gen_time_median_s": 0.09,
+      "gen_time_max_s": 0.302,
       "bt_nodes_median": 421.5,
-      "sat_solve_ms_median": 3.862,
+      "sat_solve_ms_median": 3.983,
       "attempts_mean": 1.3,
       "hardest_techniques": [
         "hidden_pair",
@@ -74,10 +74,10 @@
         26
       ],
       "score_median": 130.5,
-      "gen_time_median_s": 0.228,
-      "gen_time_max_s": 0.807,
+      "gen_time_median_s": 0.231,
+      "gen_time_max_s": 0.789,
       "bt_nodes_median": 369.0,
-      "sat_solve_ms_median": 3.868,
+      "sat_solve_ms_median": 3.939,
       "attempts_mean": 1.65,
       "hardest_techniques": [
         "hidden_triple",
@@ -95,10 +95,10 @@
         26
       ],
       "score_median": 156.0,
-      "gen_time_median_s": 0.04,
-      "gen_time_max_s": 0.218,
+      "gen_time_median_s": 0.042,
+      "gen_time_max_s": 0.234,
       "bt_nodes_median": 474.0,
-      "sat_solve_ms_median": 3.887,
+      "sat_solve_ms_median": 3.947,
       "attempts_mean": 1.2,
       "hardest_techniques": [
         "guess"
