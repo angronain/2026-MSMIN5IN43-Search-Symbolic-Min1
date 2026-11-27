@@ -7,7 +7,15 @@ Public entry points:
     rate                      -- human-technique difficulty rating
 """
 
-from .grid import Geometry, Grid, DIFFICULTY_NAMES
+from .generator import (SYMMETRIES, GeneratedPuzzle, Generator, GeneratorConfig,
+                        generate)
+from .grid import DIFFICULTY_NAMES, Geometry, Grid
+from .human import rate
+from .sat import UniquenessOracle, certify, count_solutions, solve
 
-__all__ = ["Geometry", "Grid", "DIFFICULTY_NAMES"]
+__all__ = [
+    "DIFFICULTY_NAMES", "SYMMETRIES", "Geometry", "Grid",
+    "Generator", "GeneratorConfig", "GeneratedPuzzle", "generate",
+    "rate", "solve", "count_solutions", "certify", "UniquenessOracle",
+]
 __version__ = "0.1.0"
