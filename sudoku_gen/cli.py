@@ -5,6 +5,7 @@
     python -m sudoku_gen rate "53..7....6..195....98....6.8...6...34..8.3..1..."
     python -m sudoku_gen verify "<puzzle>" --proof proof.drat
     python -m sudoku_gen benchmark -n 100 --out benchmark_results
+    python -m sudoku_gen serve --port 8000
 """
 
 from __future__ import annotations
@@ -145,6 +146,12 @@ def cmd_benchmark(args) -> int:
     return 0 if summary["certified"] == summary["n"] else 1
 
 
+def cmd_serve(args) -> int:
+    import uvicorn
+    uvicorn.run("sudoku_gen.api:app", host=args.host, port=args.port, reload=args.reload)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="sudoku_gen", description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -191,6 +198,12 @@ def build_parser() -> argparse.ArgumentParser:
     b.add_argument("--no-plot", action="store_true")
     b.add_argument("-q", "--quiet", action="store_true")
     b.set_defaults(func=cmd_benchmark)
+
+    sv = sub.add_parser("serve", help="run the HTTP API (FastAPI + uvicorn)")
+    sv.add_argument("--host", default="127.0.0.1")
+    sv.add_argument("--port", type=int, default=8000)
+    sv.add_argument("--reload", action="store_true")
+    sv.set_defaults(func=cmd_serve)
     return p
 
 

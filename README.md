@@ -25,7 +25,7 @@ python -m sudoku_gen generate -d expert -s rotational --seed 42
 
 ```bash
 python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt   # python-sat, matplotlib, pytest
+.venv/bin/pip install -r requirements.txt   # python-sat, matplotlib, pytest, fastapi, uvicorn
 ```
 
 ## Usage
@@ -82,6 +82,35 @@ batch = gen.generate(5)
 | `--proof-dir` | none | write `puzzle_k.cnf` + `puzzle_k.drat` |
 | `-f/--format` | `text` | `text`, `json`, `line` (one 81-char string per puzzle) |
 | `--show-solution`, `--show-log` | off | print the solution / every removal step and its verdict |
+
+## HTTP API
+
+The generator is also served over HTTP with FastAPI ([sudoku_gen/api.py](sudoku_gen/api.py)):
+
+```bash
+python -m sudoku_gen serve --port 8000        # or: uvicorn sudoku_gen.api:app --reload
+```
+
+Interactive docs are at `http://localhost:8000/docs`.
+
+| Method & path | Purpose |
+|---|---|
+| `GET /health` | liveness check |
+| `GET /options` | difficulty levels, symmetries, size rules, request limits |
+| `GET /generate?…` | generate grids; the parameters go in the query string |
+| `POST /generate` | the same, with the parameters in a JSON body |
+| `POST /verify` `{"puzzle": "…"}` | SAT uniqueness check; returns the solution if it is unique |
+| `POST /rate` `{"puzzle": "…"}` | human-technique grade (422 if the puzzle is not unique) |
+
+`/generate` parameters: `difficulty` (`easy`…`master` or `1`–`5`), `size`, `box` (`2x3`), `symmetry`, `count` (≤ 20), `seed`, `strategy`, `min_clues`, `max_clues`, `max_attempts` (≤ 500), `time_limit` (seconds per puzzle, default 10, max 30), `strict`, `include_solution`, `include_rows`.
+
+```bash
+curl "localhost:8000/generate?difficulty=expert&symmetry=rotational&count=2"
+curl -X POST localhost:8000/generate -H 'content-type: application/json' \
+     -d '{"difficulty": "hard", "size": 6, "include_solution": false}'
+```
+
+Each grid comes back as a string (`puzzle`, `solution`; `.` marks an empty cell) and, unless `include_rows=false`, as 2-D arrays (`puzzle_rows`, `solution_rows`; `0` marks an empty cell). The response also carries the measured `difficulty` (level, score, techniques used), the `certificate` (uniqueness proof result), `clues`, `matched` and `elapsed`. Invalid parameters return 422, and so does `strict=true` when the target level cannot be reached.
 
 ## How it works
 
@@ -151,7 +180,7 @@ Clue floors scale with the grid (`ratio × n²`).
 .venv/bin/python -m pytest -q
 ```
 
-The 57 tests cover:
+The 70 tests cover:
 
 - SAT solution counts compared against a brute-force backtracker (including the 288 solutions of the empty 4×4 grid).
 - Replaying the removal log: every accepted step is unique, and every rejected step really has ≥ 2 solutions.
@@ -159,7 +188,7 @@ The 57 tests cover:
 - Symmetry of the output.
 - Soundness of the human solver: no wrong placement, and no true candidate ever removed.
 - Unit tests for X-wing, XY-wing and naked pairs.
-- The CLI and the benchmark.
+- The CLI, the benchmark and the HTTP API.
 
 ## Limitations
 
