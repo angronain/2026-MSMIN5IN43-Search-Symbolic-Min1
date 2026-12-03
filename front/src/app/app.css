@@ -1,0 +1,8 @@
+:host { display: flex; flex-direction: column; align-items: center; font-family: sans-serif; }
+.grille { display: grid; grid-template-columns: repeat(9, 1fr); width: min(100%, 450px); border: 3px solid #111; }
+input { width: 100%; min-width: 0; aspect-ratio: 1; box-sizing: border-box; border: 1px solid #aaa; text-align: center; font-size: 22px; padding: 0; color: #1d4ed8; }
+input.fixe { background: #eee; color: #111; font-weight: bold; }
+input.droite { border-right: 3px solid #111; }
+input.bas { border-bottom: 3px solid #111; }
+button { margin-top: 12px; padding: 8px 20px; cursor: pointer; }
+.message { color: #c00; }
