@@ -90,7 +90,9 @@ def cmd_generate(args) -> int:
                 print(res.solution.pretty(), file=out)
             cert = res.certificate
             print(f"# {res.puzzle.to_string()}", file=out)
-            print(f"# uniqueness: {'proved (UNSAT of P AND NOT S)' if cert and cert.ok else 'not certified'}"
+            bt = (f", backtracking confirms ({cert.backtrack_nodes} nodes)"
+                  if cert and cert.backtrack_unique else "")
+            print(f"# uniqueness: {'proved (UNSAT of P AND NOT S)' + bt if cert and cert.ok else 'not certified'}"
                   f"; {res.removals_accepted}/{res.removals_tried} removals kept (all attempts), "
                   f"{int(res.sat['calls'])} SAT calls, {res.attempts} attempt(s), "
                   f"{res.elapsed:.2f}s", file=out)
@@ -129,10 +131,8 @@ def cmd_verify(args) -> int:
             write_dimacs(p, cert.solution, args.proof + ".cnf")
             with open(args.proof, "w") as fh:
                 fh.write("\n".join(cert.proof) + "\n")
-        print(json.dumps({"puzzle": s, "ok": cert.ok, "unique": cert.unique,
-                          "solutions_found": cert.solutions_found,
-                          "solution": cert.solution.to_string() if cert.solution else None,
-                          "proof_lines": cert.proof_lines}))
+        print(json.dumps({"puzzle": s, **cert.as_dict(),
+                          "solution": cert.solution.to_string() if cert.solution else None}))
         status |= 0 if cert.ok else 1
     return status
 

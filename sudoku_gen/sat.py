@@ -240,21 +240,33 @@ class Certificate:
     proof_lines: int = 0
     proof: List[str] = field(default_factory=list, repr=False)
     sat_stats: Dict[str, float] = field(default_factory=dict)
+    # Independent confirmation by Daphnée's backtracking solver
+    # (None when skipped: grid too large for plain backtracking).
+    backtrack_unique: Optional[bool] = None
+    backtrack_nodes: int = 0
 
     @property
     def ok(self) -> bool:
-        return self.unique and self.clues_consistent and self.solution_valid
+        return (self.unique and self.clues_consistent and self.solution_valid
+                and self.backtrack_unique is not False)
+
+    def as_dict(self) -> Dict[str, object]:
+        return dict(ok=self.ok, unique=self.unique, solutions_found=self.solutions_found,
+                    backtrack_unique=self.backtrack_unique,
+                    backtrack_nodes=self.backtrack_nodes, proof_lines=self.proof_lines)
 
 
 def certify(puzzle: Grid, expected_solution: Optional[Grid] = None,
-            with_proof: bool = False) -> Certificate:
+            with_proof: bool = False, cross_check: bool = True) -> Certificate:
     """Re-check a puzzle from scratch with a fresh solver.
 
     1. clues must not conflict;
     2. enumerate solutions with blocking clauses (limit 2) -> exactly one;
     3. the solution is a valid full grid that extends the clues (and equals
        ``expected_solution`` if given);
-    4. optionally produce a DRAT refutation of ``P AND NOT(S)`` with Glucose.
+    4. optionally produce a DRAT refutation of ``P AND NOT(S)`` with Glucose;
+    5. confirm with the independent backtracking solver (sizes <= 9): it must
+       find exactly one solution, the same one.
     """
     stats = SatStats()
     consistent = puzzle.is_consistent()
@@ -275,6 +287,12 @@ def certify(puzzle: Grid, expected_solution: Optional[Grid] = None,
             cert.proof = list(s.get_proof() or []) if refuted else []
             cert.proof_lines = len(cert.proof)
             cert.unique = cert.unique and refuted
+    if cross_check:
+        from . import backtracking
+        if backtracking.supported(puzzle):
+            bt = backtracking.count_solutions(puzzle, 2)
+            cert.backtrack_nodes = bt.nodes
+            cert.backtrack_unique = bt.count == 1 and (sol is None or bt.solution == sol)
     return cert
 
 

@@ -7,7 +7,13 @@ from sudoku_gen.grid import Grid  # noqa: E402
 
 
 def brute_force_count(puzzle: Grid, limit: int = 2) -> int:
-    """Independent reference counter (plain backtracking, no SAT)."""
+    """Independent reference counter: Daphnée's backtracking solver (no SAT)."""
+    from sudoku_gen.backtracking import count_solutions
+    return count_solutions(puzzle, limit).count
+
+
+def naive_count(puzzle: Grid, limit: int = 2) -> int:
+    """Tiny unoptimised backtracker, used only to test the other solvers."""
     geo = puzzle.geo
     vals = list(puzzle.values)
     n = geo.n

@@ -69,7 +69,11 @@ class Certificate(BaseModel):
     ok: bool
     unique: bool
     solutions_found: int
-    method: str = "SAT: UNSAT(P AND NOT S) via blocking clause"
+    backtrack_unique: Optional[bool] = None
+    backtrack_nodes: int = 0
+    proof_lines: int = 0
+    method: str = ("SAT: UNSAT(P AND NOT S) via blocking clause; "
+                   "confirmed by backtracking (Daphnée's solver) for n <= 9")
 
 
 class RatingOut(BaseModel):
@@ -162,8 +166,7 @@ def _generate(req: GenerateRequest) -> GenerateResponse:
             difficulty=RatingOut(**res.rating.as_dict()),
             symmetry=res.symmetry, seed=req.seed, attempts=res.attempts,
             elapsed=round(res.elapsed, 4),
-            certificate=Certificate(ok=c.ok, unique=c.unique,
-                                    solutions_found=c.solutions_found) if c else None,
+            certificate=Certificate(**c.as_dict()) if c else None,
         ))
     return GenerateResponse(count=len(out), puzzles=out)
 
@@ -221,8 +224,7 @@ def verify(req: PuzzleRequest) -> dict:
     if p.geo.n > MAX_SIZE:
         raise HTTPException(status_code=422, detail=f"size above {MAX_SIZE}")
     cert = certify(p)
-    return {"puzzle": p.to_string(), "ok": cert.ok, "unique": cert.unique,
-            "solutions_found": cert.solutions_found,
+    return {"puzzle": p.to_string(), **cert.as_dict(),
             "solution": cert.solution.to_string() if cert.solution else None}
 
 

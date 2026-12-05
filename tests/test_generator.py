@@ -69,9 +69,9 @@ def test_every_step_is_proved():
         for i in step.cells:
             trial.values[i] = 0
         if step.reason == "not-unique":
-            assert count_solutions(trial, 2)[0] == 2
+            assert count_solutions(trial, 2)[0] == 2 == brute_force_count(trial)
         if step.accepted:
-            assert count_solutions(trial, 2)[0] == 1
+            assert count_solutions(trial, 2)[0] == 1 == brute_force_count(trial)
             cur = trial
         if cur == r.puzzle:
             break

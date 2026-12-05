@@ -5,7 +5,8 @@ difficulty measures:
 
 * the human-technique grade (level + weighted score, :mod:`sudoku_gen.human`);
 * the effort of reference solvers that know nothing about techniques:
-  a plain backtracking search (nodes visited) and a fresh SAT solve
+  Daphnée's backtracking solver (:mod:`sudoku_gen.solveur`: nodes and time to
+  solve, nodes to solve *and* prove uniqueness) and a fresh SAT solve
   (conflicts / decisions / wall time).
 
 Outputs (in ``out_dir``): ``results.csv``, ``summary.json``,
@@ -24,6 +25,7 @@ from typing import Dict, List, Optional
 
 from .generator import Generator, GeneratorConfig
 from .grid import DIFFICULTY_NAMES, Grid
+from . import backtracking
 from .sat import SatStats, solve
 
 # Ordinal single-hue ramp (light -> dark = easy -> master), validated for
@@ -34,45 +36,9 @@ INK_2 = "#52514e"
 GRID_INK = "#e4e3df"
 
 
-def backtrack_nodes(puzzle: Grid, limit: int = 2_000_000) -> int:
-    """Nodes visited by a naive MRV backtracking solver (a 'time to solve' proxy)."""
-    geo = puzzle.geo
-    n = geo.n
-    vals = list(puzzle.values)
-    peers = geo.peers
-    nodes = 0
-
-    def cands(i):
-        used = 0
-        for p in peers[i]:
-            if vals[p]:
-                used |= 1 << vals[p]
-        return [v for v in range(1, n + 1) if not used >> v & 1]
-
-    def rec() -> bool:
-        nonlocal nodes
-        nodes += 1
-        if nodes > limit:
-            return True
-        best, best_c = -1, None
-        for i, v in enumerate(vals):
-            if not v:
-                c = cands(i)
-                if best_c is None or len(c) < len(best_c):
-                    best, best_c = i, c
-                    if len(c) <= 1:
-                        break
-        if best < 0:
-            return True
-        for v in best_c:
-            vals[best] = v
-            if rec():
-                return True
-        vals[best] = 0
-        return False
-
-    rec()
-    return nodes
+def backtrack_nodes(puzzle: Grid) -> int:
+    """Search nodes for Daphnée's backtracking solver to solve the puzzle."""
+    return backtracking.count_solutions(puzzle, 1).nodes
 
 
 def _spearman(xs: List[float], ys: List[float]) -> float:
@@ -115,6 +81,9 @@ def run_benchmark(n: int = 100, size: int = 9, symmetry: str = "none",
         sol = solve(p, stats=sat)
         sat_ms = (time.perf_counter() - t0) * 1000
         assert sol == res.solution
+        bt1 = backtracking.count_solutions(p, 1)   # time to solve
+        bt2 = backtracking.count_solutions(p, 2)   # solve + prove uniqueness
+        assert bt1.solution == res.solution and bt2.count == 1
         row = dict(
             idx=k, target=target, rated=res.rating.name, level=res.rating.level,
             matched=res.matched, score=res.rating.score, hardest=res.rating.hardest,
@@ -122,7 +91,8 @@ def run_benchmark(n: int = 100, size: int = 9, symmetry: str = "none",
             attempts=res.attempts, sat_calls=res.sat["calls"],
             removals_tried=res.removals_tried, removals_accepted=res.removals_accepted,
             certified=bool(res.certificate and res.certificate.ok),
-            bt_nodes=backtrack_nodes(p), sat_solve_ms=sat_ms,
+            bt_nodes=bt1.nodes, bt_solve_ms=bt1.time * 1000,
+            bt_proof_nodes=bt2.nodes, bt_unique=bt2.count == 1, sat_solve_ms=sat_ms,
             sat_conflicts=sat.conflicts, sat_decisions=sat.decisions,
             puzzle=p.to_string(), solution=res.solution.to_string(), seed=seed + k,
         )
@@ -148,6 +118,7 @@ def run_benchmark(n: int = 100, size: int = 9, symmetry: str = "none",
         "total_time_s": round(total, 2),
         "certified": sum(r["certified"] for r in rows),
         "matched_target": sum(r["matched"] for r in rows),
+        "backtracking_confirms_unique": sum(r["bt_unique"] for r in rows),
         "spearman_score_vs_bt_nodes": round(_spearman(
             [r["score"] for r in rows], [r["bt_nodes"] for r in rows]), 3),
         "spearman_level_vs_bt_nodes": round(_spearman(
@@ -167,6 +138,8 @@ def run_benchmark(n: int = 100, size: int = 9, symmetry: str = "none",
             "gen_time_median_s": round(st.median(r["gen_time"] for r in rs), 3),
             "gen_time_max_s": round(max(r["gen_time"] for r in rs), 3),
             "bt_nodes_median": st.median(r["bt_nodes"] for r in rs),
+            "bt_solve_ms_median": round(st.median(r["bt_solve_ms"] for r in rs), 3),
+            "bt_proof_nodes_median": st.median(r["bt_proof_nodes"] for r in rs),
             "sat_solve_ms_median": round(st.median(r["sat_solve_ms"] for r in rs), 3),
             "attempts_mean": round(st.mean(r["attempts"] for r in rs), 2),
             "hardest_techniques": sorted({r["hardest"] for r in rs}),
@@ -276,8 +249,8 @@ def plot_results(rows: List[Dict], out_dir: str, levels: List[str]) -> None:
     ax.set_yscale("log")
     _plain_log_ticks(ax.xaxis)
     _plain_log_ticks(ax.yaxis)
-    _style(ax, "Backtracking effort grows with human difficulty",
-           "backtracking nodes (log)")
+    _style(ax, "Backtracking effort (Daphnée's solver) grows with human difficulty",
+           "backtracking nodes to solve (log)")
     ax.xaxis.grid(True, color=GRID_INK, linewidth=0.8)
     ax.set_xlabel("human-technique score (log)", color=INK_2, fontsize=9)
     rho = _spearman([r["score"] for r in rows], [r["bt_nodes"] for r in rows])

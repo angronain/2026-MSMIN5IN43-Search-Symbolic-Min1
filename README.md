@@ -132,6 +132,7 @@ Let **S** be the full grid that the puzzle is carved from. Puzzle **P** has a un
 - `UniquenessOracle` loads `base CNF + ¬S` once. Each tentative removal then costs one `solve(assumptions=clues(P))`. UNSAT proves the step is unique. SAT returns a second solution as a counter-example, and the removal is rejected.
 - `count_solutions` handles the general case where no solution is known. It solves, adds the blocking clause of the model, and repeats until UNSAT or the limit is reached. If it stops below the limit, the enumeration was exhaustive.
 - `certify` re-checks the final puzzle with a fresh solver. Glucose 4 can also emit a **DRAT refutation** of `P ∧ ¬S` that `drat-trim` can check on its own.
+- `certify` then asks a second, independent solver for confirmation: Daphnée's backtracking solver ([sudoku_gen/solveur.py](sudoku_gen/solveur.py), wrapped by [sudoku_gen/backtracking.py](sudoku_gen/backtracking.py)). It must also find exactly one solution, and the same one. A certificate is `ok` only when SAT and backtracking agree. Plain backtracking gets too slow on large sparse grids, so this check runs for sizes ≤ 9 only; above that, `backtrack_unique` is `null` and SAT alone is the proof.
 
 ### 3. Generation: full grid, then guided removal ([sudoku_gen/generator.py](sudoku_gen/generator.py))
 
@@ -156,19 +157,19 @@ Clue floors scale with the grid (`ratio × n²`).
 
 ## Test bench: 100 grids ([benchmark_results/](benchmark_results))
 
-`python -m sudoku_gen benchmark -n 100` generates 20 puzzles per level (9×9, seed 2026). In addition to the human grade, it measures each puzzle with two solvers that know nothing about techniques: plain MRV backtracking (nodes visited) and a fresh SAT solve.
+`python -m sudoku_gen benchmark -n 100` generates 20 puzzles per level (9×9, seed 2026). In addition to the human grade, it measures each puzzle with two solvers that know nothing about techniques. Daphnée's MRV backtracking solver gives the "temps de résolution" measure: nodes and time to solve, plus nodes to solve *and* prove uniqueness. A fresh SAT solve is also timed.
 
-| Level | Clues (mean) | Median score | Median backtracking nodes | Median generation time | Hardest techniques seen |
-|---|---|---|---|---|---|
-| easy | 36 | 45 | 46 | 0.03 s | hidden single |
-| medium | 28 | 55 | 84 | 0.05 s | naked single |
-| hard | 23.6 | 78 | 422 | 0.09 s | locked candidates, pairs |
-| expert | 23.3 | 131 | 369 | 0.23 s | hidden triple, swordfish, XY/XYZ-wing |
-| master | 23.7 | 156 | 474 | 0.04 s | trial and error |
+| Level | Clues (mean) | Median score | Backtracking nodes (solve) | Backtracking time | Backtracking nodes (solve + prove) | Median generation time | Hardest techniques seen |
+|---|---|---|---|---|---|---|---|
+| easy | 36 | 45 | 46 | 0.10 ms | 46 | 0.03 s | hidden single |
+| medium | 28 | 55 | 84 | 0.33 ms | 161 | 0.06 s | naked single |
+| hard | 23.6 | 78 | 422 | 1.2 ms | 807 | 0.08 s | locked candidates, pairs |
+| expert | 23.3 | 131 | 369 | 1.0 ms | 800 | 0.23 s | hidden triple, swordfish, XY/XYZ-wing |
+| master | 23.7 | 156 | 474 | 1.6 ms | 972 | 0.05 s | trial and error |
 
-- **100 / 100** puzzles certified unique, both by the incremental oracle and by the fresh re-check. The tests also confirm uniqueness with a brute-force counter.
+- **100 / 100** puzzles certified unique three times: by the incremental oracle during generation, by the fresh SAT re-check, and by Daphnée's backtracking solver.
 - **100 / 100** puzzles land on their target level (see the confusion matrix).
-- The human score and backtracking effort agree: **Spearman ρ ≈ 0.73**.
+- The human score and the backtracking effort agree: **Spearman ρ ≈ 0.73**. Hard, expert and master are close in backtracking nodes, though. Brute force barely notices X-wings, which is why the technique-based grader is the one that separates those levels.
 - Wall time for all 100 puzzles: about 13 s.
 
 ![distribution](benchmark_results/difficulty_distribution.png)
@@ -180,10 +181,11 @@ Clue floors scale with the grid (`ratio × n²`).
 .venv/bin/python -m pytest -q
 ```
 
-The 70 tests cover:
+The 84 tests cover:
 
-- SAT solution counts compared against a brute-force backtracker (including the 288 solutions of the empty 4×4 grid).
-- Replaying the removal log: every accepted step is unique, and every rejected step really has ≥ 2 solutions.
+- SAT solution counts compared against Daphnée's backtracking solver (including the 288 solutions of the empty 4×4 grid), and her solver compared against a tiny naive backtracker.
+- SAT and backtracking agreeing on generated puzzles of every level, both for unique puzzles and for puzzles with clues removed.
+- Replaying the removal log: every accepted step is unique, and every rejected step really has ≥ 2 solutions, according to both SAT and backtracking.
 - Each level hitting its target.
 - Symmetry of the output.
 - Soundness of the human solver: no wrong placement, and no true candidate ever removed.

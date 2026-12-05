@@ -250,10 +250,7 @@ class GeneratedPuzzle:
             sat=self.sat,
         )
         if self.certificate is not None:
-            c = self.certificate
-            d["certificate"] = dict(ok=c.ok, unique=c.unique,
-                                    solutions_found=c.solutions_found,
-                                    proof_lines=c.proof_lines)
+            d["certificate"] = self.certificate.as_dict()
         return d
 
 
