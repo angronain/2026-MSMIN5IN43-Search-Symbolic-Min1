@@ -19,19 +19,29 @@ interface ReponseBack {
   }[];
 }
 
+// Noms de niveau renvoyés par le back -> libellés affichés
+const LIBELLES: Record<string, string> = {
+  easy: 'Facile',
+  medium: 'Moyen',
+  hard: 'Difficile',
+  expert: 'Expert',
+  master: 'Très difficile',
+};
+
 @Injectable({ providedIn: 'root' })
 export class SudokuService {
   private http = inject(HttpClient);
 
   chargerPartie(niveau: string) {
-    // URL et paramètres à remplacer par ceux du back
+    // Back : GET /api/generate (FastAPI, sudoku_gen/api.py).
+    // niveau = easy | medium | hard | expert | master
     return this.http
-      .get<ReponseBack>('/api/puzzles', { params: { target: niveau, count: 1 } })
+      .get<ReponseBack>('/api/generate', { params: { difficulty: niveau, count: 1 } })
       .pipe(
         map((reponse) => {
           const p = reponse.puzzles[0];
           return {
-            difficulte: p.difficulty.name,
+            difficulte: LIBELLES[p.difficulty.name] ?? p.difficulty.name,
             grille: p.puzzle_rows,
             solution: p.solution_rows,
           } as Partie;

@@ -112,6 +112,26 @@ curl -X POST localhost:8000/generate -H 'content-type: application/json' \
 
 Each grid comes back as a string (`puzzle`, `solution`; `.` marks an empty cell) and, unless `include_rows=false`, as 2-D arrays (`puzzle_rows`, `solution_rows`; `0` marks an empty cell). The response also carries the measured `difficulty` (level, score, techniques used), the `certificate` (uniqueness proof result), `clues`, `matched` and `elapsed`. Invalid parameters return 422, and so does `strict=true` when the target level cannot be reached.
 
+## Web front (Angular)
+
+Pauline's Angular page is in [front/](front). It lets you choose a level, loads a grid from the API (`GET /api/generate?difficulty=…&count=1`), checks each number you type against its row, column and box, and can show the solution.
+
+The API serves every endpoint both at `/…` and at `/api/…`. Two ways to run the app:
+
+```bash
+# one process: FastAPI serves the built front at http://localhost:8000
+cd front && npm ci && npm run build && cd ..
+.venv/bin/python -m sudoku_gen serve --port 8000
+```
+
+```bash
+# development: ng serve forwards /api to the backend (front/proxy.conf.json)
+.venv/bin/python -m sudoku_gen serve --port 8000     # terminal 1
+cd front && npm start                                 # terminal 2, http://localhost:4200
+```
+
+The page's levels map to the API like this: Facile → `easy`, Moyen → `medium`, Difficile → `hard`, Expert → `expert`, Très difficile → `master`.
+
 ## How it works
 
 ```

@@ -13,7 +13,7 @@ export class App {
   message = signal('');
 
   private service = inject(SudokuService);
-  niveau = signal('facile');
+  niveau = signal('easy');
 
   constructor() {
     this.nouvellePartie();

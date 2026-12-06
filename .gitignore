@@ -5,3 +5,4 @@ __pycache__/
 *.egg-info/
 benchmark_results/proofs/
 .DS_Store
+.claude/launch.json
