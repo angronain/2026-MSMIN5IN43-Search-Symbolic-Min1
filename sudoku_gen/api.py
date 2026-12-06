@@ -11,6 +11,11 @@ Endpoints:
     POST /verify   {"puzzle": "..."} SAT uniqueness check
     POST /rate     {"puzzle": "..."} human-technique grade
 
+Every endpoint is also served under the ``/api`` prefix (``/api/generate`` ...),
+which is what the Angular front calls. If the front has been built
+(``cd front && npm run build``), its files are served at ``/`` so one process
+runs the whole app.
+
 Interactive docs are served at /docs (Swagger UI) and /redoc.
 """
 
@@ -18,7 +23,11 @@ from __future__ import annotations
 
 from typing import List, Literal, Optional
 
-from fastapi import FastAPI, HTTPException, Query
+import os
+
+from fastapi import APIRouter, FastAPI, HTTPException, Query
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from . import __version__
@@ -116,6 +125,14 @@ app = FastAPI(
     description="Generates Sudoku grids whose uniqueness is proved by SAT at "
                 "every removal step, calibrated on 5 difficulty levels.",
 )
+# The Angular dev server (ng serve, port 4200) may call the API directly.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:4200", "http://127.0.0.1:4200"],
+    allow_methods=["GET", "POST"],
+    allow_headers=["*"],
+)
+router = APIRouter()
 
 
 def _geometry(size: int, box: Optional[str]) -> Geometry:
@@ -171,12 +188,12 @@ def _generate(req: GenerateRequest) -> GenerateResponse:
     return GenerateResponse(count=len(out), puzzles=out)
 
 
-@app.get("/health")
+@router.get("/health")
 def health() -> dict:
     return {"status": "ok", "version": __version__}
 
 
-@app.get("/options")
+@router.get("/options")
 def options() -> dict:
     return {
         "difficulties": [
@@ -193,7 +210,7 @@ def options() -> dict:
 
 # Sync handlers: FastAPI runs them in its thread pool, so a long generation
 # does not block the event loop.
-@app.get("/generate", response_model=GenerateResponse, response_model_exclude_none=True)
+@router.get("/generate", response_model=GenerateResponse, response_model_exclude_none=True)
 def generate_get(
     difficulty: Difficulty = "medium",
     size: int = Query(9, ge=4, le=MAX_SIZE),
@@ -213,12 +230,12 @@ def generate_get(
     return _generate(GenerateRequest(**{k: v for k, v in locals().items()}))
 
 
-@app.post("/generate", response_model=GenerateResponse, response_model_exclude_none=True)
+@router.post("/generate", response_model=GenerateResponse, response_model_exclude_none=True)
 def generate_post(req: GenerateRequest) -> GenerateResponse:
     return _generate(req)
 
 
-@app.post("/verify")
+@router.post("/verify")
 def verify(req: PuzzleRequest) -> dict:
     p = _parse_puzzle(req.puzzle)
     if p.geo.n > MAX_SIZE:
@@ -228,7 +245,7 @@ def verify(req: PuzzleRequest) -> dict:
             "solution": cert.solution.to_string() if cert.solution else None}
 
 
-@app.post("/rate")
+@router.post("/rate")
 def rate(req: PuzzleRequest) -> dict:
     p = _parse_puzzle(req.puzzle)
     if p.geo.n > MAX_SIZE:
@@ -243,3 +260,14 @@ def rate(req: PuzzleRequest) -> dict:
 
 
 assert set(DIFFICULTY_NAMES) <= set(Difficulty.__args__)  # keep Literal in sync
+
+app.include_router(router)
+app.include_router(router, prefix="/api")
+
+# Serve the built Angular front (front/dist/sudoku/browser) at "/", if present.
+FRONT_DIST = os.environ.get(
+    "SUDOKU_FRONT_DIST",
+    os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                 "front", "dist", "sudoku", "browser"))
+if os.path.isdir(FRONT_DIST):
+    app.mount("/", StaticFiles(directory=FRONT_DIST, html=True), name="front")

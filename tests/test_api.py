@@ -68,3 +68,18 @@ def test_verify_and_rate():
     assert r["name"] == "easy"
     assert client.post("/rate", json={"puzzle": "." * 81}).status_code == 422
     assert client.post("/rate", json={"puzzle": "x" * 81}).status_code == 422
+
+
+def test_api_prefix_used_by_front():
+    # the Angular service calls GET /api/generate?difficulty=...&count=1
+    r = client.get("/api/generate", params={"difficulty": "master", "count": 1, "seed": 1})
+    assert r.status_code == 200
+    p = r.json()["puzzles"][0]
+    assert p["difficulty"]["name"] == "master"
+    assert len(p["puzzle_rows"]) == 9 and len(p["solution_rows"][0]) == 9
+    assert client.get("/api/health").json()["status"] == "ok"
+
+
+def test_cors_for_angular_dev_server():
+    r = client.get("/health", headers={"Origin": "http://localhost:4200"})
+    assert r.headers["access-control-allow-origin"] == "http://localhost:4200"
