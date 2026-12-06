@@ -6,3 +6,4 @@ input.droite { border-right: 3px solid #111; }
 input.bas { border-bottom: 3px solid #111; }
 button { margin-top: 12px; padding: 8px 20px; cursor: pointer; }
 .message { color: #c00; }
+strong { text-transform: capitalize; }
