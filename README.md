@@ -21,6 +21,27 @@ python -m sudoku_gen generate -d expert -s rotational --seed 42
 # uniqueness: proved (UNSAT of P AND NOT S); ...
 ```
 
+## Quick start
+
+You need Python 3.10+ and Node.js 20+. Then, from the repository root:
+
+```bash
+./run.sh
+```
+
+The first run installs everything (Python virtual environment, npm packages), builds the front and opens http://localhost:8000, where the page and the API both run. Later runs skip whatever is already installed. Ctrl-C stops it.
+
+| Command | What it does |
+|---|---|
+| `./run.sh` | install what's missing, build the front, start the app on :8000 |
+| `./run.sh dev` | backend on :8000 and Angular dev server with live reload on :4200; Ctrl-C stops both |
+| `./run.sh api` | API only, and opens its docs at :8000/docs |
+| `./run.sh test` | run the test suite |
+| `./run.sh bench` | run the 100-grid benchmark |
+| `./run.sh setup` | install and build without starting anything |
+
+Options: `PORT=8080 ./run.sh` to change the port, `NO_BROWSER=1` to skip opening the browser.
+
 ## Install
 
 ```bash
