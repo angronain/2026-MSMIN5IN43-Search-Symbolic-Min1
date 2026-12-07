@@ -27,6 +27,7 @@ from .generator import Generator, GeneratorConfig
 from .grid import DIFFICULTY_NAMES, Grid
 from . import backtracking
 from .sat import SatStats, solve
+from .verifier import verify
 
 # Ordinal single-hue ramp (light -> dark = easy -> master), validated for
 # monotone lightness and >= 2:1 contrast of the lightest step on white.
@@ -84,6 +85,8 @@ def run_benchmark(n: int = 100, size: int = 9, symmetry: str = "none",
         bt1 = backtracking.count_solutions(p, 1)   # time to solve
         bt2 = backtracking.count_solutions(p, 2)   # solve + prove uniqueness
         assert bt1.solution == res.solution and bt2.count == 1
+        verified = verify(p.to_string(), res.solution.to_string(),
+                          (p.geo.box_rows, p.geo.box_cols), check_unique=size <= 9)["ok"]
         row = dict(
             idx=k, target=target, rated=res.rating.name, level=res.rating.level,
             matched=res.matched, score=res.rating.score, hardest=res.rating.hardest,
@@ -91,6 +94,7 @@ def run_benchmark(n: int = 100, size: int = 9, symmetry: str = "none",
             attempts=res.attempts, sat_calls=res.sat["calls"],
             removals_tried=res.removals_tried, removals_accepted=res.removals_accepted,
             certified=bool(res.certificate and res.certificate.ok),
+            verified=verified,
             bt_nodes=bt1.nodes, bt_solve_ms=bt1.time * 1000,
             bt_proof_nodes=bt2.nodes, bt_unique=bt2.count == 1, sat_solve_ms=sat_ms,
             sat_conflicts=sat.conflicts, sat_decisions=sat.decisions,
@@ -118,6 +122,7 @@ def run_benchmark(n: int = 100, size: int = 9, symmetry: str = "none",
         "total_time_s": round(total, 2),
         "certified": sum(r["certified"] for r in rows),
         "matched_target": sum(r["matched"] for r in rows),
+        "independent_verifier_ok": sum(r["verified"] for r in rows),
         "backtracking_confirms_unique": sum(r["bt_unique"] for r in rows),
         "spearman_score_vs_bt_nodes": round(_spearman(
             [r["score"] for r in rows], [r["bt_nodes"] for r in rows]), 3),

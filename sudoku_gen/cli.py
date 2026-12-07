@@ -146,6 +146,15 @@ def cmd_benchmark(args) -> int:
     return 0 if summary["certified"] == summary["n"] else 1
 
 
+def cmd_compare(args) -> int:
+    from .baseline import run_comparison
+    summary = run_comparison(per_level=args.per_level, size=args.size, seed=args.seed,
+                             out_dir=args.out, plot=not args.no_plot,
+                             verbose=not args.quiet)
+    print(json.dumps(summary, indent=2))
+    return 0
+
+
 def cmd_serve(args) -> int:
     import uvicorn
     uvicorn.run("sudoku_gen.api:app", host=args.host, port=args.port, reload=args.reload)
@@ -198,6 +207,15 @@ def build_parser() -> argparse.ArgumentParser:
     b.add_argument("--no-plot", action="store_true")
     b.add_argument("-q", "--quiet", action="store_true")
     b.set_defaults(func=cmd_benchmark)
+
+    c = sub.add_parser("compare", help="compare against a simple baseline generator")
+    c.add_argument("--per-level", type=int, default=20)
+    c.add_argument("--size", type=int, default=9)
+    c.add_argument("--seed", type=int, default=2026)
+    c.add_argument("--out", default="benchmark_results")
+    c.add_argument("--no-plot", action="store_true")
+    c.add_argument("-q", "--quiet", action="store_true")
+    c.set_defaults(func=cmd_compare)
 
     sv = sub.add_parser("serve", help="run the HTTP API (FastAPI + uvicorn)")
     sv.add_argument("--host", default="127.0.0.1")

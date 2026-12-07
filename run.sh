@@ -7,6 +7,8 @@
 #   ./run.sh api        backend/API only on :8000 (docs at /docs)
 #   ./run.sh test       run the Python test suite
 #   ./run.sh bench      run the 100-grid benchmark (results in benchmark_results/)
+#   ./run.sh compare    compare with a simple baseline generator (20 grids per level)
+#   ./run.sh verify     re-check the benchmark grids with the independent verifier
 #   ./run.sh setup      only install dependencies and build the front
 #
 # Options (environment variables): PORT=8000  FRONT_PORT=4200  NO_BROWSER=1
@@ -131,6 +133,16 @@ case "$MODE" in
   bench)
     setup_python
     exec "$PY" -m sudoku_gen benchmark -n "${N:-100}" --out benchmark_results
+    ;;
+
+  compare)
+    setup_python
+    exec "$PY" -m sudoku_gen compare --per-level "${N:-20}" --out benchmark_results
+    ;;
+
+  verify)
+    setup_python
+    exec "$PY" -m sudoku_gen.verifier --csv benchmark_results/results.csv
     ;;
 
   setup)
