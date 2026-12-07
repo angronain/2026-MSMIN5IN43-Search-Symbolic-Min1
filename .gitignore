@@ -6,3 +6,10 @@ __pycache__/
 benchmark_results/proofs/
 .DS_Store
 .claude/launch.json
+.env
+.env.*
+!.env.example
+node_modules/
+front/dist/
+.ipynb_checkpoints/
+*.log

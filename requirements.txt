@@ -1,6 +1,7 @@
-python-sat>=1.8.dev0
-matplotlib>=3.7
-pytest>=7.0
-fastapi>=0.110
-uvicorn[standard]>=0.29
-httpx>=0.27  # tests (FastAPI TestClient)
+# Versions used and tested (Python 3.12). `./run.sh` installs them in .venv.
+python-sat==1.9.dev25
+matplotlib==3.11.2
+pytest==9.2.0
+fastapi==0.165.0
+uvicorn[standard]==0.54.0
+httpx==0.29.0        # tests (FastAPI TestClient)
