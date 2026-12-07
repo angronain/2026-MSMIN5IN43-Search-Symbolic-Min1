@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+benchmark_results/proofs/
+.DS_Store
+.claude/launch.json
+.env
+.env.*
+!.env.example
+node_modules/
+front/dist/
+.ipynb_checkpoints/
+*.log

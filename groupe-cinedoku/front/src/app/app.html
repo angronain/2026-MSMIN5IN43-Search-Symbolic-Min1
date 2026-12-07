@@ -1,0 +1,43 @@
+<h1>Sudoku</h1>
+
+<div>
+  <label>
+    Niveau :
+    <select (change)="choisirNiveau($event)">
+      <option value="easy">Facile</option>
+      <option value="medium">Moyen</option>
+      <option value="hard">Difficile</option>
+      <option value="expert">Expert</option>
+      <option value="master">Très difficile</option>
+    </select>
+  </label>
+  <button (click)="nouvellePartie()">Nouvelle partie</button>
+</div>
+
+@if (partie(); as p) {
+  <p>Difficulté : <strong>{{ p.difficulte }}</strong></p>
+
+  <div class="grille">
+    @for (rangee of solutionVisible() ? p.solution : grille(); track $index; let l = $index) {
+      @for (valeur of rangee; track $index; let c = $index) {
+        <input
+          inputmode="numeric"
+          [attr.aria-label]="'Ligne ' + (l + 1) + ', colonne ' + (c + 1)"
+          [value]="valeur || ''"
+          [readOnly]="solutionVisible() || p.grille[l][c] !== 0"
+          [class.fixe]="p.grille[l][c] !== 0"
+          [class.droite]="c === 2 || c === 5"
+          [class.bas]="l === 2 || l === 5"
+          (input)="saisir(l, c, $event)"
+        />
+      }
+    }
+  </div>
+
+  <button (click)="effacer()">Effacer la grille</button>
+  <button (click)="basculerSolution()">
+    {{ solutionVisible() ? 'Masquer la solution' : 'Afficher la solution' }}
+  </button>
+}
+
+<p class="message" role="alert">{{ message() }}</p>

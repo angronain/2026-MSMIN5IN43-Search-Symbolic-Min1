@@ -1,0 +1,7 @@
+# Versions used and tested (Python 3.12). `./run.sh` installs them in .venv.
+python-sat==1.9.dev25
+matplotlib==3.11.2
+pytest==9.2.0
+fastapi==0.165.0
+uvicorn[standard]==0.54.0
+httpx==0.29.0        # tests (FastAPI TestClient)
