@@ -8,7 +8,7 @@ Générateur **certifié** de grilles de Sudoku : chaque grille a **une seule so
 
 | Membre (GitHub) | Contribution principale |
 |---|---|
-| [@atomic-crafter](https://github.com/atomic-crafter) | **Back** : encodeur SAT et preuves d'unicité, générateur (retrait guidé, symétries, calibration), solveur de référence à techniques humaines, API FastAPI, banc d'essai, baseline, vérificateur indépendant, notebook, intégration et lanceur `run.sh` |
+| [@angronain](https://github.com/angronain) | **Back** : encodeur SAT et preuves d'unicité, générateur (retrait guidé, symétries, calibration), solveur de référence à techniques humaines, API FastAPI, banc d'essai, baseline, vérificateur indépendant, notebook, intégration et lanceur `run.sh` |
 | [@Daphneej91](https://github.com/Daphneej91) | **Solveur** : solveur exact par retour arrière (MRV sur bitmasks, [sudoku_gen/solveur.py](sudoku_gen/solveur.py)). Il sert de second avis indépendant pour l'unicité, de mesure « temps de résolution » de la difficulté et de référence dans les tests. |
 | [@PaulineChallenge](https://github.com/PaulineChallenge) | **Front** : application Angular ([front/](front)) pour choisir un niveau, recevoir une grille de l'API, la jouer avec vérification des saisies et afficher la solution |
 
@@ -242,7 +242,7 @@ Analyse détaillée : section 4 du [notebook](notebooks/analyse.ipynb).
 
 ## Répartition du travail
 
-- **@atomic-crafter (back).** Tout le paquet `sudoku_gen` hors `solveur.py` : encodage SAT, oracle d'unicité, certification et preuves DRAT, générateur et calibration, solveur humain, API, banc d'essai, baseline, vérificateur, notebook, tests, `run.sh`. Il a aussi intégré le travail des deux autres membres.
+- **@angronain (back).** Tout le paquet `sudoku_gen` hors `solveur.py` : encodage SAT, oracle d'unicité, certification et preuves DRAT, générateur et calibration, solveur humain, API, banc d'essai, baseline, vérificateur, notebook, tests, `run.sh`. Il a aussi intégré le travail des deux autres membres.
 - **@Daphneej91 (solveur).** Solveur par retour arrière sur la branche `solveur`, fusionné sans modification dans `sudoku_gen/solveur.py`. Il est appelé partout où il faut un avis indépendant de SAT : certification, mesure de difficulté du banc d'essai, référence des tests.
 - **@PaulineChallenge (front).** Application Angular sur la branche `front` : choix du niveau, appel à `GET /api/generate`, saisie avec contrôle des conflits, effacement, affichage de la solution.
 - **Collaboration.** Une branche par personne (`feature/sudoku-generator`, `solveur`, `front`), fusionnées dans `main` ; le format d'échange (grille en chaîne et en tableau JSON) a été fixé ensemble.
